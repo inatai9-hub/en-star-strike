@@ -53,7 +53,13 @@ render();
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 const SUPABASE_URL = "https://qmwqhmyuktqxciobiofk.supabase.co";
 const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_GbROOVIEZlxMaq_eMDOhxg__tZcWHFn";
-const supabase = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
+const supabase = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
+  auth: {
+    persistSession: true,
+    autoRefreshToken: true,
+    detectSessionInUrl: true
+  }
+});
 let session = null;
 let currentBattle = null;
 const $ = (id) => document.getElementById(id);
