@@ -117,6 +117,40 @@ function renderBattle(data){
 }
 async function refreshBattle(){if(!session)return;const {data:{session:now}}=await supabase.auth.getSession();session=now;if(!session)return;const {data,error}=await supabase.functions.invoke('battle-api',{body:{}});if(error){authMessage(`戦闘データ取得エラー：${error.message}`,true);return}renderBattle(data);}
 window.enBattleApi={refresh:refreshBattle,act:async(action)=>{if(!session){toast('先にログインしてね');return}if(!currentBattle?.battle?.id){toast('参加中の戦闘が見つからない！');return}const battle=currentBattle.battle;const foe=currentBattle.participants.find(p=>p.side==='enemy'&&!p.is_incapacitated)||currentBattle.participants.find(p=>p.side==='enemy');if(action==='attack'&&!foe){toast('攻撃対象がいない！');return}document.querySelectorAll('#battlearea .actions button').forEach(b=>b.disabled=true);$('battlelog').textContent='行動を送信中…';const {data,error}=await supabase.functions.invoke('battle-api',{body:{battle_id:battle.id,action_type:action,target_id:action==='attack'?foe.id:null}});document.querySelectorAll('#battlearea .actions button').forEach(b=>b.disabled=false);if(error){$('battlelog').textContent=`通信エラー：${error.message}`;return}if(data?.error){$('battlelog').textContent=data.error;return}renderBattle(data);if(data.resolution?.waiting)$('battlelog').textContent='行動を受け付けた。他の味方の行動を待っている…';else if(data.resolution)$('battlelog').textContent='ターンを解決した！';}};
-supabase.auth.onAuthStateChange((_event,newSession)=>{session=newSession;setAuthUI(newSession?.user??null);if(newSession){authMessage('ログイン済み。戦闘データを確認中…');setTimeout(()=>refreshBattle(),0);}});
+supabase.auth.onAuthStateChange((_event, newSession) => {
+  session = newSession;
+  setAuthUI(newSession?.user ?? null);
+
+  if (_event === 'PASSWORD_RECOVERY') {
+    setTimeout(async () => {
+      const newPassword = prompt('新しいパスワードを入力してください（6文字以上）');
+
+      if (!newPassword) {
+        authMessage('パスワード再設定をキャンセルしました。');
+        return;
+      }
+
+      if (newPassword.length < 6) {
+        authMessage('パスワードは6文字以上にしてください。', true);
+        return;
+      }
+
+      const { error } = await supabase.auth.updateUser({
+        password: newPassword
+      });
+
+      if (error) {
+        authMessage(error.message, true);
+      } else {
+        authMessage('パスワードを変更しました！新しいパスワードでログインしてね。');
+      }
+    }, 300);
+  }
+
+  if (newSession) {
+    authMessage('ログイン済み。戦闘データを確認中…');
+    setTimeout(() => refreshBattle(), 0);
+  }
+});
 const {data:{session:initialSession}}=await supabase.auth.getSession();session=initialSession;setAuthUI(session?.user??null);if(session){authMessage('ログイン済み。戦闘データを確認中…');await refreshBattle();}else{authMessage('Supabase接続OK。ログインまたは新規登録してね。');}
 </script>\n</body></html>
