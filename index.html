@@ -91,7 +91,13 @@ window.enResetPassword = async () => {
 
   authMessage('再設定メールを送信したよ。メールを確認してね。');
 };
-window.enSignUp=async()=>{const email=$('authEmail').value.trim(),password=$('authPassword').value;if(!email||password.length<6){authMessage('メールアドレスと6文字以上のパスワードを入力してね。',true);return}authMessage('アカウントを作成中…');const {data,error}=await supabase.auth.signUp({email,password});if(error){authMessage(error.message,true);return}if(data.session){authMessage('登録完了！ログインしました。');}else{authMessage('確認メールを送信したよ。メール内のリンクを開いてからログインしてね。');}};
+window.enSignUp=async()=>{const email=$('authEmail').value.trim(),password=$('authPassword').value;if(!email||password.length<6){authMessage('メールアドレスと6文字以上のパスワードを入力してね。',true);return}authMessage('アカウントを作成中…');const {data,error}=await supabase.auth.signUp({
+  email,
+  password,
+  options: {
+    emailRedirectTo: window.location.origin + '/'
+  }
+});if(error){authMessage(error.message,true);return}if(data.session){authMessage('登録完了！ログインしました。');}else{authMessage('確認メールを送信したよ。メール内のリンクを開いてからログインしてね。');}};
 window.enSignIn=async()=>{const email=$('authEmail').value.trim(),password=$('authPassword').value;if(!email||!password){authMessage('メールアドレスとパスワードを入力してね。',true);return}authMessage('ログイン中…');const {data,error}=await supabase.auth.signInWithPassword({email,password});if(error){authMessage(error.message,true);return}session=data.session;setAuthUI(data.user);authMessage('ログイン成功！戦闘データを確認中…');await refreshBattle();};
 window.enSignOut=async()=>{await supabase.auth.signOut();session=null;currentBattle=null;setAuthUI(null);authMessage('ログアウトしました。');$('battlearea').style.display='none';};
 function renderBattle(data){
