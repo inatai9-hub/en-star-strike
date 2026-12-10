@@ -71,7 +71,6 @@ let session = null;
 let currentBattle = null;
 const $ = (id) => document.getElementById(id);
 function authMessage(message, isError=false){ $('authstatus').textContent=message; $('authstatus').style.color=isError?'#ff9999':'#83e0ad'; }
-  function authMessage(message, isError=false){ $('authstatus').textContent=message; $('authstatus').style.color=isError?'#ff9999':'#83e0ad'; }
 
 window.enUpdatePassword = async () => {
   const password = $('newPassword').value;
