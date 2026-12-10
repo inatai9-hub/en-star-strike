@@ -170,7 +170,7 @@ supabase.auth.onAuthStateChange((_event, newSession) => {
     authMessage('新しいパスワードを入力してください。');
   }
 
-  if (newSession && _event !== 'PASSWORD_RECOVERY') {
+ if (newSession && _event === 'SIGNED_IN') {
     authMessage('ログイン済み。戦闘データを確認中…');
     setTimeout(() => refreshBattle(), 0);
   }
