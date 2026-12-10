@@ -143,6 +143,9 @@ window.enSignUp=async()=>{const email=$('authEmail').value.trim(),password=$('au
 window.enSignIn=async()=>{const email=$('authEmail').value.trim(),password=$('authPassword').value;if(!email||!password){authMessage('メールアドレスとパスワードを入力してね。',true);return}authMessage('ログイン中…');const {data,error}=await supabase.auth.signInWithPassword({email,password});if(error){authMessage(error.message,true);return}session=data.session;setAuthUI(data.user);authMessage('ログイン成功！戦闘データを確認中…');await refreshBattle();};
 window.enSignOut=async()=>{await supabase.auth.signOut();session=null;currentBattle=null;setAuthUI(null);authMessage('ログアウトしました。');$('battlearea').style.display='none';};
 function renderBattle(data){
+  if (data?.battle) {
+  authMessage('戦闘データ取得完了！');
+}
   currentBattle=data?.battle?data:null;
   if(!data?.battle){$('battlearea').style.display='none';authMessage(data?.message||'ログイン済み。参加中の戦闘はありません。');return}
   const battle=data.battle, parts=data.participants||[], monster=data.monster||{};
