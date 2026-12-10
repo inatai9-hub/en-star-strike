@@ -140,7 +140,7 @@ window.enSignUp=async()=>{const email=$('authEmail').value.trim(),password=$('au
     emailRedirectTo: window.location.origin + '/'
   }
 });if(error){authMessage(error.message,true);return}if(data.session){authMessage('登録完了！ログインしました。');}else{authMessage('確認メールを送信したよ。メール内のリンクを開いてからログインしてね。');}};
-window.enSignIn=async()=>{const email=$('authEmail').value.trim(),password=$('authPassword').value;if(!email||!password){authMessage('メールアドレスとパスワードを入力してね。',true);return}authMessage('ログイン中…');const {data,error}=await supabase.auth.signInWithPassword({email,password});if(error){authMessage(error.message,true);return}session=data.session;setAuthUI(data.user);authMessage('ログイン成功！戦闘データを確認中…');};
+window.enSignIn=async()=>{const email=$('authEmail').value.trim(),password=$('authPassword').value;if(!email||!password){authMessage('メールアドレスとパスワードを入力してね。',true);return}authMessage('ログイン中…');const {data,error}=await supabase.auth.signInWithPassword({email,password});if(error){authMessage(error.message,true);return}session=data.session;setAuthUI(data.user);authMessage('ログイン成功！戦闘データを確認中…');await refreshBattle();};
 window.enSignOut=async()=>{await supabase.auth.signOut();session=null;currentBattle=null;setAuthUI(null);authMessage('ログアウトしました。');$('battlearea').style.display='none';};
 function renderBattle(data){
   currentBattle=data?.battle?data:null;
@@ -208,10 +208,6 @@ supabase.auth.onAuthStateChange((_event, newSession) => {
     authMessage('新しいパスワードを入力してください。');
   }
 
- if (newSession && _event === 'SIGNED_IN') {
-    authMessage('ログイン済み。戦闘データを確認中…');
-    setTimeout(() => refreshBattle(), 0);
-  }
 });
 const {data:{session:initialSession}}=await supabase.auth.getSession();session=initialSession;setAuthUI(session?.user??null);if(session){authMessage('ログイン済み。戦闘データを確認中…');await refreshBattle();}else{authMessage('Supabase接続OK。ログインまたは新規登録してね。');}
 </script>\n</body></html>
