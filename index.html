@@ -157,7 +157,45 @@ function renderBattle(data){
   else {document.getElementById('battleResult').className='result-overlay';}
   $('battlearea').scrollIntoView({behavior:'smooth',block:'nearest'});
 }
-async function refreshBattle(){if(!session)return;const {data:{session:now}}=await supabase.auth.getSession();session=now;if(!session)return;const {data,error}=await supabase.functions.invoke('battle-api',{body:{}});if(error){authMessage(`戦闘データ取得エラー：${error.message}`,true);return}renderBattle(data);}
+
+async function refreshBattle(){
+  try {
+    if(!session) return;
+
+    const {data: sessionData, error: sessionError} = await supabase.auth.getSession();
+
+    if(sessionError) {
+      authMessage(`認証確認エラー：${sessionError.message}`, true);
+      return;
+    }
+
+    session = sessionData?.session;
+
+    if(!session) {
+      authMessage('ログイン状態を確認できません。もう一度ログインしてね。', true);
+      return;
+    }
+
+    const {data, error} = await supabase.functions.invoke('battle-api', {
+      body: {}
+    });
+
+    if(error) {
+      authMessage(`戦闘データ取得エラー：${error.message}`, true);
+      console.error('battle-api error:', error);
+      return;
+    }
+
+    console.log('battle-api response:', data);
+
+    renderBattle(data);
+
+  } catch(error) {
+    console.error('battle display error:', error);
+    authMessage(`画面表示エラー：${error.message || error}`, true);
+  }
+}
+
 window.enBattleApi={refresh:refreshBattle,act:async(action)=>{if(!session){toast('先にログインしてね');return}if(!currentBattle?.battle?.id){toast('参加中の戦闘が見つからない！');return}const battle=currentBattle.battle;const foe=currentBattle.participants.find(p=>p.side==='enemy'&&!p.is_incapacitated)||currentBattle.participants.find(p=>p.side==='enemy');if(action==='attack'&&!foe){toast('攻撃対象がいない！');return}document.querySelectorAll('#battlearea .actions button').forEach(b=>b.disabled=true);$('battlelog').textContent='行動を送信中…';const {data,error}=await supabase.functions.invoke('battle-api',{body:{battle_id:battle.id,action_type:action,target_id:action==='attack'?foe.id:null}});document.querySelectorAll('#battlearea .actions button').forEach(b=>b.disabled=false);if(error){$('battlelog').textContent=`通信エラー：${error.message}`;return}if(data?.error){$('battlelog').textContent=data.error;return}renderBattle(data);if(data.resolution?.waiting)$('battlelog').textContent='行動を受け付けた。他の味方の行動を待っている…';else if(data.resolution)$('battlelog').textContent='ターンを解決した！';}};
 supabase.auth.onAuthStateChange((_event, newSession) => {
   session = newSession;
