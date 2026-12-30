@@ -148,7 +148,90 @@ const defaultState={name:'新人冒険者',job:'見習い冒険者',lv:1,hp:100,
 function toast(t){let el=document.getElementById('toast');el.textContent=t;el.style.display='block';setTimeout(()=>el.style.display='none',1900)}function showView(v){document.querySelectorAll('.view').forEach(x=>x.classList.remove('active'));document.getElementById(v).classList.add('active');document.querySelectorAll('.nav button').forEach(x=>x.classList.toggle('active',x.dataset.view===v));window.scrollTo(0,0)}function openProfile(){document.getElementById('nameinput').value=s.name;document.getElementById('jobinput').value=s.job;document.getElementById('profilemodal').style.display='flex'}function closeProfile(){document.getElementById('profilemodal').style.display='none'}function saveProfile(){s.name=document.getElementById('nameinput').value.trim()||'新人冒険者';s.job=document.getElementById('jobinput').value;save();closeProfile();toast('キャラクター情報を保存した！')}function enterArea(n,e,bg='forest'){area=n;document.getElementById('worldbg').dataset.area=bg;if(window.enBattleApi?.start){
   window.enBattleApi.start(bg);
   return;
-}toast('オンライン接続後に探索できるようになるよ！')}function updateEnemy(){document.getElementById('monsterhp').style.width=Math.max(0,enemy.hp/enemy.max*100)+'%';document.getElementById('monsterhptext').textContent=`HP ${Math.max(0,enemy.hp)} / ${enemy.max}`}function damage(d){if(document.getElementById('battleResult').classList.contains('show'))return;enemy.hp=Math.max(0,enemy.hp-d);updateEnemy();if(enemy.hp===0){s.kills++;s.gold+=20;s.exp+=35;let leveled=false;if(s.exp>=100){s.exp-=100;s.lv++;leveled=true}document.getElementById('battlelog').textContent=enemy.name+'を倒した！';save();showBattleResult('victory',{gold:20,exp:35,leveled});}else{document.getElementById('battlelog').textContent=`${s.name}の攻撃！ ${d}ダメージ！`;}}function showBattleResult(outcome,details={}){const victory=outcome==='victory';const overlay=document.getElementById('battleResult');overlay.className='result-overlay show '+(victory?'victory':'defeat');document.getElementById('resultIcon').textContent=victory?'🏆':'💔';document.getElementById('resultTitle').textContent=victory?'VICTORY!':'DEFEAT…';document.getElementById('resultSubtitle').textContent=victory?'見事、勝利をつかんだ！':'力尽きてしまった……';document.getElementById('resultRewards').textContent=victory?`報酬：${details.gold??0} G ／ EXP ${details.exp??0}${details.leveled?' ／ LEVEL UP!':''}`:'冒険はまだ終わらない。準備を整えて再挑戦しよう。';const primary=document.getElementById('resultPrimary');primary.textContent=victory?'次の敵へ':'再挑戦';primary.onclick=victory?continueAfterVictory:retryBattle;const particles=document.getElementById('resultParticles');particles.innerHTML='';for(let i=0;i<22;i++){const particle=document.createElement('i');particle.style.setProperty('--x',(Math.random()*100)+'%');particle.style.setProperty('--size',(3+Math.random()*6)+'px');particle.style.setProperty('--duration',(3+Math.random()*4)+'s');particle.style.setProperty('--delay',(-Math.random()*6)+'s');particles.appendChild(particle)}}function closeBattleResult(){document.getElementById('battleResult').className='result-overlay';}function continueAfterVictory(){closeBattleResult();enemy={name:area==='はじまりの森'?'森のゴブリン':'洞窟のコウモリ',emoji:area==='はじまりの森'?'👺':'🦇',hp:55,max:55};document.getElementById('monster').textContent=enemy.emoji;document.getElementById('monstername').textContent=enemy.name;document.getElementById('battlelog').textContent='次のモンスターが現れた！';updateEnemy()}function retryBattle(){closeBattleResult();s.hp=Math.max(1,s.hp);save();enemy={name:area==='はじまりの森'?'森のウルフ':'洞窟のスライム',emoji:area==='はじまりの森'?'🐺':'🟣',hp:area==='はじまりの森'?50:70,max:area==='はじまりの森'?50:70};document.getElementById('monster').textContent=enemy.emoji;document.getElementById('monstername').textContent=enemy.name;document.getElementById('battlelog').textContent='再挑戦だ！';updateEnemy()}function attack(){if(window.enBattleApi?.act){window.enBattleApi.act("attack");return}toast("先にログインして戦闘データを読み込もう！")}function skill(){toast("スキルは技データ連携後に解放！")}function defend(){if(window.enBattleApi?.act){window.enBattleApi.act("defend");return}toast("先にログインして戦闘データを読み込もう！")}function leaveBattle(){document.getElementById('battlearea').style.display='none';toast('探索を終了した');save()}function claimQuest(){if(s.kills>0&&!s.questClaimed){s.gold+=50;s.questClaimed=true;save();toast('クエスト達成！ 50G獲得！')}}function voteStorm(){if(s.stormUsed||s.stormVotes>=10)return;s.stormVotes++;if(s.stormVotes>=6){s.stormUsed=true;document.getElementById('stormstatus').textContent='🔥 ストーム発動！ 全員に強化効果！「やーやーやー」';toast('ストーム発動！！')}save()}function raidAttack(){s.raidHP=Math.max(0,s.raidHP-5);save();toast('レイドボスに5%ダメージ！')}function gacha(free){if(free&&s.freeGacha)return;if(!free&&s.gold<100){toast('ゴールドが足りない！');return}if(!free)s.gold-=100;else s.freeGacha=true;let items=['星砕きの剣','旅人のローブ','森の小さな使い魔','回復薬','水晶の盾','風切りの短剣'];let got=[];for(let i=0;i<(free?10:1);i++)got.push(items[Math.floor(Math.random()*items.length)]);s.inventory.push(...got);document.getElementById('gachalog').textContent='召喚結果：'+got.join(' / ');save();toast('召喚成功！')}
+}toast('オンライン接続後に探索できるようになるよ！')}function updateEnemy(){document.getElementById('monsterhp').style.width=Math.max(0,enemy.hp/enemy.max*100)+'%';document.getElementById('monsterhptext').textContent=`HP ${Math.max(0,enemy.hp)} / ${enemy.max}`}function damage(d){if(document.getElementById('battleResult').classList.contains('show'))return;enemy.hp=Math.max(0,enemy.hp-d);updateEnemy();if(enemy.hp===0){s.kills++;s.gold+=20;s.exp+=35;let leveled=false;if(s.exp>=100){s.exp-=100;s.lv++;leveled=true}document.getElementById('battlelog').textContent=enemy.name+'を倒した！';save();showBattleResult('victory',{gold:20,exp:35,leveled});}else{document.getElementById('battlelog').textContent=`${s.name}の攻撃！ ${d}ダメージ！`;}}let lastAnimatedVictoryId = null;
+
+function animateRewardCount(id,target){
+  const el=document.getElementById(id);
+  if(!el)return;
+
+  const duration=1000;
+  const start=performance.now();
+
+  function update(now){
+    const progress=Math.min(1,(now-start)/duration);
+    const eased=1-Math.pow(1-progress,3);
+
+    el.textContent=Math.floor(target*eased).toLocaleString('ja-JP');
+
+    if(progress<1){
+      requestAnimationFrame(update);
+    }
+  }
+
+  requestAnimationFrame(update);
+}
+
+function showBattleResult(outcome,details={}){
+  const victory=outcome==='victory';
+  const overlay=document.getElementById('battleResult');
+
+  const battleId=details.battleId;
+  const animateVictory=victory &&
+    (!battleId || lastAnimatedVictoryId!==battleId);
+
+  if(animateVictory && battleId){
+    lastAnimatedVictoryId=battleId;
+  }
+
+  overlay.className='result-overlay show '+(victory?'victory':'defeat');
+
+  document.getElementById('resultIcon').textContent=victory?'🏆':'💔';
+  document.getElementById('resultTitle').textContent=victory?'VICTORY!':'DEFEAT…';
+  document.getElementById('resultSubtitle').textContent=
+    victory?'見事、勝利をつかんだ！':'力尽きてしまった……';
+
+  const rewards=document.getElementById('resultRewards');
+
+  if(victory){
+    const gold=Math.max(0,Number(details.gold)||0);
+    const exp=Math.max(0,Number(details.exp)||0);
+
+    rewards.innerHTML=`
+      報酬を獲得！
+      <div class="reward-counts">
+        <span>💰 <b id="rewardGold">0</b> G</span>
+        <span>✨ EXP <b id="rewardExp">0</b></span>
+      </div>
+      ${details.leveled?'🌟 LEVEL UP!':''}
+    `;
+
+    if(animateVictory){
+      animateRewardCount('rewardGold',gold);
+      animateRewardCount('rewardExp',exp);
+    }else{
+      document.getElementById('rewardGold').textContent=gold.toLocaleString('ja-JP');
+      document.getElementById('rewardExp').textContent=exp.toLocaleString('ja-JP');
+    }
+  }else{
+    rewards.textContent='冒険はまだ終わらない。準備を整えて再挑戦しよう。';
+  }
+
+  const primary=document.getElementById('resultPrimary');
+  primary.textContent=victory?'次の敵へ':'再挑戦';
+  primary.onclick=victory?continueAfterVictory:retryBattle;
+
+  const particles=document.getElementById('resultParticles');
+  particles.innerHTML='';
+
+  for(let i=0;i<22;i++){
+    const particle=document.createElement('i');
+    particle.style.setProperty('--x',(Math.random()*100)+'%');
+    particle.style.setProperty('--size',(3+Math.random()*6)+'px');
+    particle.style.setProperty('--duration',(3+Math.random()*4)+'s');
+    particle.style.setProperty('--delay',(-Math.random()*6)+'s');
+    particles.appendChild(particle);
+  }
+}function closeBattleResult(){document.getElementById('battleResult').className='result-overlay';}function continueAfterVictory(){closeBattleResult();enemy={name:area==='はじまりの森'?'森のゴブリン':'洞窟のコウモリ',emoji:area==='はじまりの森'?'👺':'🦇',hp:55,max:55};document.getElementById('monster').textContent=enemy.emoji;document.getElementById('monstername').textContent=enemy.name;document.getElementById('battlelog').textContent='次のモンスターが現れた！';updateEnemy()}function retryBattle(){closeBattleResult();s.hp=Math.max(1,s.hp);save();enemy={name:area==='はじまりの森'?'森のウルフ':'洞窟のスライム',emoji:area==='はじまりの森'?'🐺':'🟣',hp:area==='はじまりの森'?50:70,max:area==='はじまりの森'?50:70};document.getElementById('monster').textContent=enemy.emoji;document.getElementById('monstername').textContent=enemy.name;document.getElementById('battlelog').textContent='再挑戦だ！';updateEnemy()}function attack(){if(window.enBattleApi?.act){window.enBattleApi.act("attack");return}toast("先にログインして戦闘データを読み込もう！")}function skill(){toast("スキルは技データ連携後に解放！")}function defend(){if(window.enBattleApi?.act){window.enBattleApi.act("defend");return}toast("先にログインして戦闘データを読み込もう！")}function leaveBattle(){document.getElementById('battlearea').style.display='none';toast('探索を終了した');save()}function claimQuest(){if(s.kills>0&&!s.questClaimed){s.gold+=50;s.questClaimed=true;save();toast('クエスト達成！ 50G獲得！')}}function voteStorm(){if(s.stormUsed||s.stormVotes>=10)return;s.stormVotes++;if(s.stormVotes>=6){s.stormUsed=true;document.getElementById('stormstatus').textContent='🔥 ストーム発動！ 全員に強化効果！「やーやーやー」';toast('ストーム発動！！')}save()}function raidAttack(){s.raidHP=Math.max(0,s.raidHP-5);save();toast('レイドボスに5%ダメージ！')}function gacha(free){if(free&&s.freeGacha)return;if(!free&&s.gold<100){toast('ゴールドが足りない！');return}if(!free)s.gold-=100;else s.freeGacha=true;let items=['星砕きの剣','旅人のローブ','森の小さな使い魔','回復薬','水晶の盾','風切りの短剣'];let got=[];for(let i=0;i<(free?10:1);i++)got.push(items[Math.floor(Math.random()*items.length)]);s.inventory.push(...got);document.getElementById('gachalog').textContent='召喚結果：'+got.join(' / ');save();toast('召喚成功！')}
 render();
 </script>\n<script type="module">
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
