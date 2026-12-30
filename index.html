@@ -392,6 +392,20 @@ function renderBattle(data){
   const battle=data.battle, parts=data.participants||[], monster=data.monster||{};
   const foe=parts.find(p=>p.side==='enemy'&&!p.is_incapacitated)||parts.find(p=>p.side==='enemy');
   const ally=parts.find(p=>p.player_id===data.player_id&&p.side==='ally');
+    const previousParts = previousBattle?.participants || [];
+
+  const previousFoe = previousParts.find(p=>p.side==='enemy'&&!p.is_incapacitated)
+    || previousParts.find(p=>p.side==='enemy');
+
+  const previousAlly = previousParts.find(p=>p.player_id===data.player_id&&p.side==='ally');
+
+  const enemyDamage = previousFoe && foe
+    ? Math.max(0, previousFoe.hp - foe.hp)
+    : 0;
+
+  const playerDamage = previousAlly && ally
+    ? Math.max(0, previousAlly.hp - ally.hp)
+    : 0;
   $('battlearea').style.display='block';$('areaname').textContent=`オンライン戦闘｜TURN ${battle.current_turn}`;
   $('monster').textContent=monster.monster_code==='first_slime'?'🟣':'👾';$('monstername').textContent=monster.monster_name||battle.enemy_code||'モンスター';
   if(foe){const pct=foe.max_hp?Math.max(0,foe.hp/foe.max_hp*100):0;$('monsterhp').style.width=pct+'%';$('monsterhptext').textContent=`敵HP ${foe.hp} / ${foe.max_hp}`;}
