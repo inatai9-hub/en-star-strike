@@ -487,23 +487,14 @@ function renderBattle(data){
   const monsterElement = $('monster');
   const criticalBanner = $('criticalBanner');
 
-  // 今回の行動イベントからクリティカルを取得
+   // 今回の行動イベントからクリティカルを取得
   const battleEvents = data?.resolution?.events || [];
   const criticalEvent = battleEvents.find(
     event => event?.is_critical === true
   );
   const isCritical = Boolean(criticalEvent);
 
-  // 自分がダメージを受けたとき
-  if (playerDamage > 0 && battleElement) {
-    playDamageSound();
-
-    battleElement.classList.remove('player-hit');
-    void battleElement.offsetWidth;
-    battleElement.classList.add('player-hit');
-  }
-
-  // 敵にダメージを与えたとき
+  // ① 自分の攻撃演出
   if (enemyDamage > 0 && monsterElement) {
     if (isCritical) {
       playCriticalSound();
@@ -517,16 +508,24 @@ function renderBattle(data){
     monsterElement.classList.add(
       isCritical ? 'critical-hit' : 'enemy-hit'
     );
-  }
 
-  // クリティカル表示
-  if (criticalBanner) {
-    criticalBanner.classList.remove('show');
-
-    if (isCritical) {
+    // クリティカル表示
+    if (isCritical && criticalBanner) {
+      criticalBanner.classList.remove('show');
       void criticalBanner.offsetWidth;
       criticalBanner.classList.add('show');
     }
+  }
+
+  // ② 少し間を空けて敵の反撃演出
+  if (playerDamage > 0 && battleElement) {
+    setTimeout(() => {
+      playDamageSound();
+
+      battleElement.classList.remove('player-hit');
+      void battleElement.offsetWidth;
+      battleElement.classList.add('player-hit');
+    }, enemyDamage > 0 ? 600 : 0);
   }
 
   $('monster').textContent =
