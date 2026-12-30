@@ -407,6 +407,38 @@ function renderBattle(data){
     ? Math.max(0, previousAlly.hp - ally.hp)
     : 0;
   $('battlearea').style.display='block';$('areaname').textContent=`オンライン戦闘｜TURN ${battle.current_turn}`;
+    const battleElement = document.querySelector('#battlearea .battle');
+  const monsterElement = $('monster');
+  const criticalBanner = $('criticalBanner');
+
+  // 自分がダメージを受けたら赤く点滅
+  if (playerDamage > 0 && battleElement) {
+    battleElement.classList.remove('player-hit');
+    void battleElement.offsetWidth;
+    battleElement.classList.add('player-hit');
+  }
+
+  // 敵がダメージを受けたら揺れる
+  if (enemyDamage > 0 && monsterElement) {
+    monsterElement.classList.remove('enemy-hit', 'critical-hit');
+    void monsterElement.offsetWidth;
+
+    // 最大HPの20%以上のダメージなら大ダメージ演出
+    const isCritical = foe?.max_hp > 0 && enemyDamage >= foe.max_hp * 0.2;
+
+    monsterElement.classList.add(isCritical ? 'critical-hit' : 'enemy-hit');
+
+    if (criticalBanner) {
+      criticalBanner.classList.remove('show');
+
+      if (isCritical) {
+        void criticalBanner.offsetWidth;
+        criticalBanner.classList.add('show');
+      }
+    }
+  } else if (criticalBanner) {
+    criticalBanner.classList.remove('show');
+  }
   $('monster').textContent=monster.monster_code==='first_slime'?'🟣':'👾';$('monstername').textContent=monster.monster_name||battle.enemy_code||'モンスター';
   if(foe){const pct=foe.max_hp?Math.max(0,foe.hp/foe.max_hp*100):0;$('monsterhp').style.width=pct+'%';$('monsterhptext').textContent=`敵HP ${foe.hp} / ${foe.max_hp}`;}
   $('battlelog').textContent=`${ally?`あなた HP ${ally.hp}/${ally.max_hp}。`:''}${battle.battle_status==='active'?'行動を選んでターンを進めよう。':`戦闘状態：${battle.battle_status}`}`;
