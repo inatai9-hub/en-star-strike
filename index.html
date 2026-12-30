@@ -461,6 +461,8 @@ function renderBattle(data){
 
   // 自分がダメージを受けたら赤く点滅
   if (playerDamage > 0 && battleElement) {
+　　playDamageSound();
+    
     battleElement.classList.remove('player-hit');
     void battleElement.offsetWidth;
     battleElement.classList.add('player-hit');
