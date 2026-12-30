@@ -430,22 +430,46 @@ window.enSignUp=async()=>{const email=$('authEmail').value.trim(),password=$('au
 });if(error){authMessage(error.message,true);return}if(data.session){authMessage('登録完了！ログインしました。');}else{authMessage('確認メールを送信したよ。メール内のリンクを開いてからログインしてね。');}};
 window.enSignIn=async()=>{const email=$('authEmail').value.trim(),password=$('authPassword').value;if(!email||!password){authMessage('メールアドレスとパスワードを入力してね。',true);return}authMessage('ログイン中…');const {data,error}=await supabase.auth.signInWithPassword({email,password});if(error){authMessage(error.message,true);return}session=data.session;setAuthUI(data.user);authMessage('ログイン成功！戦闘データを確認中…');await refreshBattle();};
 window.enSignOut=async()=>{await supabase.auth.signOut();session=null;currentBattle=null;setAuthUI(null);authMessage('ログアウトしました。');$('battlearea').style.display='none';};
+
 function renderBattle(data){
-    const previousBattle = currentBattle?.battle?.id === data?.battle?.id ? currentBattle : null;
+  const previousBattle =
+    currentBattle?.battle?.id === data?.battle?.id
+      ? currentBattle
+      : null;
+
   if (data?.battle) {
-  authMessage('戦闘データ取得完了！');
-}
-  currentBattle=data?.battle?data:null;
-  if(!data?.battle){$('battlearea').style.display='none';authMessage(data?.message||'ログイン済み。参加中の戦闘はありません。');return}
-  const battle=data.battle, parts=data.participants||[], monster=data.monster||{};
-  const foe=parts.find(p=>p.side==='enemy'&&!p.is_incapacitated)||parts.find(p=>p.side==='enemy');
-  const ally=parts.find(p=>p.player_id===data.player_id&&p.side==='ally');
-    const previousParts = previousBattle?.participants || [];
+    authMessage('戦闘データ取得完了！');
+  }
 
-  const previousFoe = previousParts.find(p=>p.side==='enemy'&&!p.is_incapacitated)
-    || previousParts.find(p=>p.side==='enemy');
+  currentBattle = data?.battle ? data : null;
 
-  const previousAlly = previousParts.find(p=>p.player_id===data.player_id&&p.side==='ally');
+  if (!data?.battle) {
+    $('battlearea').style.display = 'none';
+    authMessage(data?.message || 'ログイン済み。参加中の戦闘はありません。');
+    return;
+  }
+
+  const battle = data.battle;
+  const parts = data.participants || [];
+  const monster = data.monster || {};
+
+  const foe =
+    parts.find(p => p.side === 'enemy' && !p.is_incapacitated) ||
+    parts.find(p => p.side === 'enemy');
+
+  const ally = parts.find(
+    p => p.player_id === data.player_id && p.side === 'ally'
+  );
+
+  const previousParts = previousBattle?.participants || [];
+
+  const previousFoe =
+    previousParts.find(p => p.side === 'enemy' && !p.is_incapacitated) ||
+    previousParts.find(p => p.side === 'enemy');
+
+  const previousAlly = previousParts.find(
+    p => p.player_id === data.player_id && p.side === 'ally'
+  );
 
   const enemyDamage = previousFoe && foe
     ? Math.max(0, previousFoe.hp - foe.hp)
@@ -454,99 +478,127 @@ function renderBattle(data){
   const playerDamage = previousAlly && ally
     ? Math.max(0, previousAlly.hp - ally.hp)
     : 0;
-  $('battlearea').style.display='block';$('areaname').textContent=`オンライン戦闘｜TURN ${battle.current_turn}`;
-    const battleElement = document.querySelector('#battlearea .battle');
+
+  $('battlearea').style.display = 'block';
+  $('areaname').textContent =
+    `オンライン戦闘｜TURN ${battle.current_turn}`;
+
+  const battleElement = document.querySelector('#battlearea .battle');
   const monsterElement = $('monster');
   const criticalBanner = $('criticalBanner');
 
-  // 自分がダメージを受けたら赤く点滅
+  // 今回の行動イベントからクリティカルを取得
+  const battleEvents = data?.resolution?.events || [];
+  const criticalEvent = battleEvents.find(
+    event => event?.is_critical === true
+  );
+  const isCritical = Boolean(criticalEvent);
+
+  // 自分がダメージを受けたとき
   if (playerDamage > 0 && battleElement) {
-　　playDamageSound();
-    
+    playDamageSound();
+
     battleElement.classList.remove('player-hit');
     void battleElement.offsetWidth;
     battleElement.classList.add('player-hit');
   }
 
-// 今回の行動イベントからクリティカルを判定
-const battleEvents = data?.resolution?.events || [];
-const criticalEvent = battleEvents.find(event =>
-  event?.is_critical === true &&
-  event?.actor_id === ally?.id &&
-  event?.target_id === foe?.id
-);
-const isCritical = Boolean(criticalEvent);
+  // 敵にダメージを与えたとき
+  if (enemyDamage > 0 && monsterElement) {
+    if (isCritical) {
+      playCriticalSound();
+    } else {
+      playAttackSound();
+    }
 
-const criticalBanner = $('criticalBanner');
+    monsterElement.classList.remove('enemy-hit', 'critical-hit');
+    void monsterElement.offsetWidth;
 
-// 今回の行動イベントからクリティカルを判定
-const battleEvents = data?.resolution?.events || [];
-const criticalEvent = battleEvents.find(event =>
-  event?.is_critical === true &&
-  event?.actor_id === ally?.id &&
-  event?.target_id === foe?.id
-);
-const isCritical = Boolean(criticalEvent);
+    monsterElement.classList.add(
+      isCritical ? 'critical-hit' : 'enemy-hit'
+    );
+  }
 
-const criticalBanner = $('criticalBanner');
+  // クリティカル表示
+  if (criticalBanner) {
+    criticalBanner.classList.remove('show');
 
-// 自分がダメージを受けたら赤く点滅・効果音
-if (playerDamage > 0 && battleElement) {
-  playDamageSound();
+    if (isCritical) {
+      void criticalBanner.offsetWidth;
+      criticalBanner.classList.add('show');
+    }
+  }
 
-  battleElement.classList.remove('player-hit');
-  void battleElement.offsetWidth;
-  battleElement.classList.add('player-hit');
-}
+  $('monster').textContent =
+    monster.monster_code === 'first_slime' ? '🟣' : '👾';
 
-// 敵がダメージを受けたら揺れる・効果音
-if (enemyDamage > 0 && monsterElement) {
-  if (isCritical) {
-    playCriticalSound();
+  $('monstername').textContent =
+    monster.monster_name || battle.enemy_code || 'モンスター';
+
+  if (foe) {
+    const pct = foe.max_hp
+      ? Math.max(0, foe.hp / foe.max_hp * 100)
+      : 0;
+
+    $('monsterhp').style.width = pct + '%';
+    $('monsterhptext').textContent =
+      `敵HP ${foe.hp} / ${foe.max_hp}`;
+  }
+
+  $('battlelog').textContent =
+    `${ally ? `あなた HP ${ally.hp}/${ally.max_hp}。` : ''}` +
+    `${battle.battle_status === 'active'
+      ? '行動を選んでターンを進めよう。'
+      : `戦闘状態：${battle.battle_status}`}`;
+
+  if (ally) {
+    $('hpstat').textContent = ally.hp;
+    $('mpstat').textContent = '—';
+    $('hpstat').title = `${ally.hp}/${ally.max_hp}`;
+
+    const hpPercent = Math.max(
+      0,
+      Math.min(100, ally.hp / ally.max_hp * 100)
+    );
+
+    $('playerhp').style.width = hpPercent + '%';
+    $('playerhptext').textContent =
+      `HP ${ally.hp} / ${ally.max_hp}`;
+  }
+
+  if (
+    battle.battle_status === 'victory' ||
+    battle.battle_status === 'defeat'
+  ) {
+    if (
+      battle.battle_status === 'victory' &&
+      victorySoundPlayedFor !== battle.id
+    ) {
+      victorySoundPlayedFor = battle.id;
+      playVictorySound();
+    }
+
+    showBattleResult(
+      battle.battle_status === 'victory' ? 'victory' : 'defeat',
+      {
+        gold: monster.gold_reward || 0,
+        exp: monster.experience_reward || 0,
+        battleId: battle.id
+      }
+    );
+
+    $('resultPrimary').textContent = '閉じる';
+    $('resultPrimary').onclick = closeBattleResult;
   } else {
-    playAttackSound();
+    document.getElementById('battleResult').className = 'result-overlay';
   }
 
-  monsterElement.classList.remove('enemy-hit', 'critical-hit');
-  void monsterElement.offsetWidth;
-  monsterElement.classList.add(isCritical ? 'critical-hit' : 'enemy-hit');
+  $('battlearea').scrollIntoView({
+    behavior: 'smooth',
+    block: 'nearest'
+  });
 }
 
-// クリティカル表示
-if (criticalBanner) {
-  criticalBanner.classList.remove('show');
-
-  if (isCritical) {
-    void criticalBanner.offsetWidth;
-    criticalBanner.classList.add('show');
-  }
-}
-  $('monster').textContent=monster.monster_code==='first_slime'?'🟣':'👾';$('monstername').textContent=monster.monster_name||battle.enemy_code||'モンスター';
-  if(foe){const pct=foe.max_hp?Math.max(0,foe.hp/foe.max_hp*100):0;$('monsterhp').style.width=pct+'%';$('monsterhptext').textContent=`敵HP ${foe.hp} / ${foe.max_hp}`;}
-  $('battlelog').textContent=`${ally?`あなた HP ${ally.hp}/${ally.max_hp}。`:''}${battle.battle_status==='active'?'行動を選んでターンを進めよう。':`戦闘状態：${battle.battle_status}`}`;
-　if(ally){
-  $('hpstat').textContent=ally.hp;
-  $('mpstat').textContent='—';
-  $('hpstat').title=`${ally.hp}/${ally.max_hp}`;
-
-  const hpPercent = Math.max(0, Math.min(100, ally.hp / ally.max_hp * 100));
-  $('playerhp').style.width = hpPercent + '%';
-  $('playerhptext').textContent = `HP ${ally.hp} / ${ally.max_hp}`;
-}
-  if(battle.battle_status==='victory'||battle.battle_status==='defeat'){if(battle.battle_status==='victory' && victorySoundPlayedFor !== battle.id){
-  victorySoundPlayedFor = battle.id;
-  playVictorySound();
-}showBattleResult(
-  battle.battle_status==='victory'?'victory':'defeat',
-  {
-    gold:monster.gold_reward||0,
-    exp:monster.experience_reward||0,
-    battleId:battle.id
-  }
-);$('resultPrimary').textContent='閉じる';$('resultPrimary').onclick=closeBattleResult;}
-  else {document.getElementById('battleResult').className='result-overlay';}
-  $('battlearea').scrollIntoView({behavior:'smooth',block:'nearest'});
-}
 
 async function refreshBattle(){
   try {
