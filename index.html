@@ -439,6 +439,8 @@ const criticalEvent = battleEvents.find(event =>
   event?.target_id === foe?.id
 );
 const isCritical = Boolean(criticalEvent);
+    const criticalBanner = $('criticalBanner');
+if (criticalBanner) criticalBanner.classList.remove('show');
 
     monsterElement.classList.add(isCritical ? 'critical-hit' : 'enemy-hit');
 
