@@ -488,6 +488,11 @@ if (playerDamage > 0 && battleElement) {
 
 // 敵がダメージを受けたら揺れる
 if (enemyDamage > 0 && monsterElement) {
+  if (isCritical) {
+  playCriticalSound();
+} else {
+  playAttackSound();
+}
   monsterElement.classList.remove('enemy-hit', 'critical-hit');
   void monsterElement.offsetWidth;
   monsterElement.classList.add(isCritical ? 'critical-hit' : 'enemy-hit');
