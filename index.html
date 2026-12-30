@@ -167,7 +167,15 @@ function renderBattle(data){
   $('monster').textContent=monster.monster_code==='first_slime'?'🟣':'👾';$('monstername').textContent=monster.monster_name||battle.enemy_code||'モンスター';
   if(foe){const pct=foe.max_hp?Math.max(0,foe.hp/foe.max_hp*100):0;$('monsterhp').style.width=pct+'%';$('monsterhptext').textContent=`敵HP ${foe.hp} / ${foe.max_hp}`;}
   $('battlelog').textContent=`${ally?`あなた HP ${ally.hp}/${ally.max_hp}。`:''}${battle.battle_status==='active'?'行動を選んでターンを進めよう。':`戦闘状態：${battle.battle_status}`}`;
-  if(ally){$('hpstat').textContent=ally.hp;$('mpstat').textContent='—';$('hpstat').title=`${ally.hp}/${ally.max_hp}`;}
+　if(ally){
+  $('hpstat').textContent=ally.hp;
+  $('mpstat').textContent='—';
+  $('hpstat').title=`${ally.hp}/${ally.max_hp}`;
+
+  const hpPercent = Math.max(0, Math.min(100, ally.hp / ally.max_hp * 100));
+  $('playerhp').style.width = hpPercent + '%';
+  $('playerhptext').textContent = `HP ${ally.hp} / ${ally.max_hp}`;
+}
   if(battle.battle_status==='victory'||battle.battle_status==='defeat'){showBattleResult(battle.battle_status==='victory'?'victory':'defeat',{gold:monster.gold_reward||0,exp:monster.experience_reward||0});$('resultPrimary').textContent='閉じる';$('resultPrimary').onclick=closeBattleResult;}
   else {document.getElementById('battleResult').className='result-overlay';}
   $('battlearea').scrollIntoView({behavior:'smooth',block:'nearest'});
