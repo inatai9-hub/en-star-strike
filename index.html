@@ -476,6 +476,8 @@ function renderBattle(data){
   }
 
   const battle = data.battle;
+  console.log('戦闘データ確認:', data);
+console.log('参加者データ:', data.participants);
   const parts = data.participants || [];
   const monster = data.monster || {};
 
