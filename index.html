@@ -534,16 +534,21 @@ function renderBattle(data){
   $('monstername').textContent =
     monster.monster_name || battle.enemy_code || 'モンスター';
 
+    // 敵HP：自分の攻撃時に更新
   if (foe) {
-    const pct = foe.max_hp
-      ? Math.max(0, foe.hp / foe.max_hp * 100)
-      : 0;
+    const updateEnemyHP = () => {
+      const pct = foe.max_hp
+        ? Math.max(0, foe.hp / foe.max_hp * 100)
+        : 0;
 
-    $('monsterhp').style.width = pct + '%';
-    $('monsterhptext').textContent =
-      `敵HP ${foe.hp} / ${foe.max_hp}`;
+      $('monsterhp').style.width = pct + '%';
+      $('monsterhptext').textContent =
+        `敵HP ${foe.hp} / ${foe.max_hp}`;
+    };
+
+    updateEnemyHP();
   }
-
+  
   $('battlelog').textContent =
     `${ally ? `あなた HP ${ally.hp}/${ally.max_hp}。` : ''}` +
     `${battle.battle_status === 'active'
@@ -551,20 +556,27 @@ function renderBattle(data){
       : `戦闘状態：${battle.battle_status}`}`;
 
   if (ally) {
-    $('hpstat').textContent = ally.hp;
-    $('mpstat').textContent = '—';
-    $('hpstat').title = `${ally.hp}/${ally.max_hp}`;
+    const updatePlayerHP = () => {
+      $('hpstat').textContent = ally.hp;
+      $('mpstat').textContent = '—';
+      $('hpstat').title = `${ally.hp}/${ally.max_hp}`;
 
-    const hpPercent = Math.max(
-      0,
-      Math.min(100, ally.hp / ally.max_hp * 100)
-    );
+      const hpPercent = Math.max(
+        0,
+        Math.min(100, ally.hp / ally.max_hp * 100)
+      );
 
-    $('playerhp').style.width = hpPercent + '%';
-    $('playerhptext').textContent =
-      `HP ${ally.hp} / ${ally.max_hp}`;
+      $('playerhp').style.width = hpPercent + '%';
+      $('playerhptext').textContent =
+        `HP ${ally.hp} / ${ally.max_hp}`;
+    };
+
+    if (playerDamage > 0 && enemyDamage > 0) {
+      setTimeout(updatePlayerHP, 600);
+    } else {
+      updatePlayerHP();
+    }
   }
-
   if (
     battle.battle_status === 'victory' ||
     battle.battle_status === 'defeat'
