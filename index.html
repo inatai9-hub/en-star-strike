@@ -208,51 +208,77 @@ function playVictorySound(){
 
   setTimeout(() => ctx.close(), 1500);
 }
-  // 共通の効果音生成
-function playBattleTone(freq, duration, type, volume, endFreq = null) {
-  const AudioCtx = window.AudioContext || window.webkitAudioContext;
-  if (!AudioCtx) return;
+// 戦闘用の音声コンテキスト
+let battleAudioContext = null;
 
-  const ctx = new AudioCtx();
+function getBattleAudioContext() {
+  const AudioCtx = window.AudioContext || window.webkitAudioContext;
+  if (!AudioCtx) return null;
+
+  if (!battleAudioContext) {
+    battleAudioContext = new AudioCtx();
+  }
+
+  return battleAudioContext;
+}
+
+// ユーザー操作時に音声を有効化
+function unlockBattleAudio() {
+  const ctx = getBattleAudioContext();
+
+  if (ctx && ctx.state === 'suspended') {
+    ctx.resume();
+  }
+}
+
+// 共通の効果音生成
+function playBattleTone(freq, duration, type, volume, endFreq = null) {
+  const ctx = getBattleAudioContext();
+  if (!ctx) return;
+
   const osc = ctx.createOscillator();
   const gain = ctx.createGain();
-
   const now = ctx.currentTime;
 
   osc.type = type;
   osc.frequency.setValueAtTime(freq, now);
 
   if (endFreq) {
-    osc.frequency.exponentialRampToValueAtTime(endFreq, now + duration);
+    osc.frequency.exponentialRampToValueAtTime(
+      endFreq,
+      now + duration
+    );
   }
 
   gain.gain.setValueAtTime(volume, now);
-  gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+  gain.gain.exponentialRampToValueAtTime(
+    0.001,
+    now + duration
+  );
 
   osc.connect(gain);
   gain.connect(ctx.destination);
 
   osc.start(now);
   osc.stop(now + duration);
-
-  osc.onended = () => ctx.close();
 }
 
 // 攻撃音
 function playAttackSound() {
-  playBattleTone(180, 0.13, 'sawtooth', 0.12, 65);
+  playBattleTone(180, 0.13, 'sawtooth', 0.22, 65);
 }
 
 // 被弾音
 function playDamageSound() {
-  playBattleTone(110, 0.2, 'triangle', 0.16, 45);
+  playBattleTone(110, 0.2, 'triangle', 0.30, 45);
 }
 
 // クリティカル音
 function playCriticalSound() {
-  playBattleTone(650, 0.12, 'square', 0.09, 1000);
+  playBattleTone(650, 0.12, 'square', 0.16, 1000);
+
   setTimeout(() => {
-    playBattleTone(900, 0.18, 'triangle', 0.13, 1400);
+    playBattleTone(900, 0.18, 'triangle', 0.22, 1400);
   }, 90);
 }
 const defaultState={name:'新人冒険者',job:'見習い冒険者',lv:1,hp:100,mp:30,gold:100,exp:0,kills:0,questClaimed:false,freeGacha:false,inventory:[],stormVotes:0,stormUsed:false,raidHP:100};let s;try{s={...defaultState,...JSON.parse(localStorage.getItem('enstrike_demo')||'{}')}}catch(e){s={...defaultState}};let enemy={name:'森のウルフ',emoji:'🐺',hp:50,max:50},area='はじまりの森';function save(){localStorage.setItem('enstrike_demo',JSON.stringify(s));render()}function render(){document.getElementById('lv').textContent=s.lv;document.getElementById('hpstat').textContent=s.hp;document.getElementById('mpstat').textContent=s.mp;document.getElementById('gold').textContent=s.gold;document.getElementById('charname').textContent=s.name;document.getElementById('jobname').textContent=s.job;document.getElementById('expbar').style.width=(s.exp%100)+'%';document.getElementById('exptext').textContent=`EXP ${s.exp%100} / 100`;document.getElementById('questbar').style.width=(s.kills?100:0)+'%';document.getElementById('questprogress').textContent=`${Math.min(s.kills,1)} / 1 達成`;document.getElementById('claim').disabled=!(s.kills>0&&!s.questClaimed);document.getElementById('claim').textContent=s.questClaimed?'受取済み':'報酬を受け取る';document.getElementById('freegacha').disabled=s.freeGacha;document.getElementById('freegacha').textContent=s.freeGacha?'受取済み':'無料10連を引く';document.getElementById('inventory').textContent=s.inventory.length?s.inventory.join('、'):'まだアイテムを持っていません。';document.getElementById('votes').textContent=`賛成 ${s.stormVotes} / 10`;document.getElementById('votebar').style.width=(s.stormVotes*10)+'%';document.getElementById('voteBtn').disabled=s.stormUsed||s.stormVotes>=10;document.getElementById('raidbar').style.width=s.raidHP+'%';document.getElementById('raidhptext').textContent=`BOSS HP ${s.raidHP}%`}
