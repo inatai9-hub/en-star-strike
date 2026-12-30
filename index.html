@@ -432,7 +432,13 @@ function renderBattle(data){
     void monsterElement.offsetWidth;
 
     // 最大HPの20%以上のダメージなら大ダメージ演出
-    const isCritical = foe?.max_hp > 0 && enemyDamage >= foe.max_hp * 0.2;
+    const battleEvents = data?.resolution?.events || [];
+const criticalEvent = battleEvents.find(event =>
+  event?.is_critical === true &&
+  event?.actor_id === ally?.id &&
+  event?.target_id === foe?.id
+);
+const isCritical = Boolean(criticalEvent);
 
     monsterElement.classList.add(isCritical ? 'critical-hit' : 'enemy-hit');
 
