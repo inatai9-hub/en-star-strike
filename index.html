@@ -15,6 +15,54 @@
 .result-icon{font-size:54px;margin-bottom:8px;filter:drop-shadow(0 0 18px currentColor)}
 .result-rewards{margin:18px 0;padding:12px;border-radius:12px;background:#0b1428;border:1px solid #3b4b6d;color:#f5d477;font-size:13px;line-height:1.8}
 .result-overlay.victory{background:radial-gradient(circle at 50% 45%,#80601b88,rgba(4,8,20,.9) 68%)}
+/* 勝利時のフラッシュ */
+.result-overlay.victory::before{
+  content:"";
+  position:absolute;
+  inset:0;
+  z-index:1;
+  pointer-events:none;
+  background:radial-gradient(
+    circle,
+    rgba(255,245,190,.95),
+    rgba(255,208,90,.35) 40%,
+    transparent 75%
+  );
+  animation:victoryFlash .75s ease-out both;
+}
+
+.result-overlay.victory .result-panel{
+  z-index:2;
+}
+
+.result-overlay.victory .result-title{
+  animation:victoryTitle 1s ease-out both;
+}
+
+.result-rewards .reward-counts{
+  display:flex;
+  justify-content:center;
+  gap:25px;
+  margin-top:10px;
+  font-size:17px;
+}
+
+.result-rewards .reward-counts b{
+  color:#fff2a8;
+  font-size:25px;
+}
+
+@keyframes victoryFlash{
+  0%{opacity:0}
+  15%{opacity:1}
+  100%{opacity:0}
+}
+
+@keyframes victoryTitle{
+  0%{transform:scale(.6) rotate(-5deg);opacity:0}
+  65%{transform:scale(1.15) rotate(2deg);opacity:1}
+  100%{transform:scale(1) rotate(0)}
+}
 .result-overlay.victory .result-panel{border-color:#d8b65c;box-shadow:0 0 55px #f5c95b44,0 18px 70px #0009}
 .result-overlay.victory .result-title{color:#ffdc78}
 .result-overlay.defeat{background:radial-gradient(circle at 50% 45%,#651e2d88,rgba(3,5,12,.95) 70%);animation:resultFadeIn .4s ease both,defeatShake .45s ease .15s}
