@@ -535,12 +535,18 @@ function renderBattle(data){
       isCritical ? 'critical-hit' : 'enemy-hit'
     );
 
-    // クリティカル表示
-    if (isCritical && criticalBanner) {
-      criticalBanner.classList.remove('show');
-      void criticalBanner.offsetWidth;
-      criticalBanner.classList.add('show');
-    }
+   // クリティカル表示
+if (isCritical && criticalBanner) {
+  clearTimeout(window.criticalBannerTimer);
+
+  criticalBanner.classList.remove('show');
+  void criticalBanner.offsetWidth;
+  criticalBanner.classList.add('show');
+
+  window.criticalBannerTimer = setTimeout(() => {
+    criticalBanner.classList.remove('show');
+  }, 1500);
+}
   }
 
   // ② 少し間を空けて敵の反撃演出
