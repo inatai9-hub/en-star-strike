@@ -419,34 +419,40 @@ function renderBattle(data){
     battleElement.classList.add('player-hit');
   }
 
-  // 敵がダメージを受けたら揺れる
-  if (enemyDamage > 0 && monsterElement) {
-    monsterElement.classList.remove('enemy-hit', 'critical-hit');
-    void monsterElement.offsetWidth;
-
-    // 最大HPの20%以上のダメージなら大ダメージ演出
-    const battleEvents = data?.resolution?.events || [];
+// 今回の行動イベントからクリティカルを判定
+const battleEvents = data?.resolution?.events || [];
 const criticalEvent = battleEvents.find(event =>
   event?.is_critical === true &&
   event?.actor_id === ally?.id &&
   event?.target_id === foe?.id
 );
 const isCritical = Boolean(criticalEvent);
-    const criticalBanner = $('criticalBanner');
-if (criticalBanner) criticalBanner.classList.remove('show');
 
-    monsterElement.classList.add(isCritical ? 'critical-hit' : 'enemy-hit');
+const criticalBanner = $('criticalBanner');
 
-    if (criticalBanner) {
-      criticalBanner.classList.remove('show');
+// 自分がダメージを受けたら赤く点滅
+if (playerDamage > 0 && battleElement) {
+  battleElement.classList.remove('player-hit');
+  void battleElement.offsetWidth;
+  battleElement.classList.add('player-hit');
+}
 
-      if (isCritical) {
-        void criticalBanner.offsetWidth;
-        criticalBanner.classList.add('show');
-      }
-    }
-  } else if (criticalBanner) {
-    criticalBanner.classList.remove('show');
+// 敵がダメージを受けたら揺れる
+if (enemyDamage > 0 && monsterElement) {
+  monsterElement.classList.remove('enemy-hit', 'critical-hit');
+  void monsterElement.offsetWidth;
+  monsterElement.classList.add(isCritical ? 'critical-hit' : 'enemy-hit');
+}
+
+// クリティカル表示
+if (criticalBanner) {
+  criticalBanner.classList.remove('show');
+
+  if (isCritical) {
+    void criticalBanner.offsetWidth;
+    criticalBanner.classList.add('show');
+  }
+}
   }
   $('monster').textContent=monster.monster_code==='first_slime'?'🟣':'👾';$('monstername').textContent=monster.monster_name||battle.enemy_code||'モンスター';
   if(foe){const pct=foe.max_hp?Math.max(0,foe.hp/foe.max_hp*100):0;$('monsterhp').style.width=pct+'%';$('monsterhptext').textContent=`敵HP ${foe.hp} / ${foe.max_hp}`;}
