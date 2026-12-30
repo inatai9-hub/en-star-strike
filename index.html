@@ -479,20 +479,34 @@ const isCritical = Boolean(criticalEvent);
 
 const criticalBanner = $('criticalBanner');
 
-// 自分がダメージを受けたら赤く点滅
+// 今回の行動イベントからクリティカルを判定
+const battleEvents = data?.resolution?.events || [];
+const criticalEvent = battleEvents.find(event =>
+  event?.is_critical === true &&
+  event?.actor_id === ally?.id &&
+  event?.target_id === foe?.id
+);
+const isCritical = Boolean(criticalEvent);
+
+const criticalBanner = $('criticalBanner');
+
+// 自分がダメージを受けたら赤く点滅・効果音
 if (playerDamage > 0 && battleElement) {
+  playDamageSound();
+
   battleElement.classList.remove('player-hit');
   void battleElement.offsetWidth;
   battleElement.classList.add('player-hit');
 }
 
-// 敵がダメージを受けたら揺れる
+// 敵がダメージを受けたら揺れる・効果音
 if (enemyDamage > 0 && monsterElement) {
   if (isCritical) {
-  playCriticalSound();
-} else {
-  playAttackSound();
-}
+    playCriticalSound();
+  } else {
+    playAttackSound();
+  }
+
   monsterElement.classList.remove('enemy-hit', 'critical-hit');
   void monsterElement.offsetWidth;
   monsterElement.classList.add(isCritical ? 'critical-hit' : 'enemy-hit');
@@ -507,7 +521,6 @@ if (criticalBanner) {
     criticalBanner.classList.add('show');
   }
 }
-  }
   $('monster').textContent=monster.monster_code==='first_slime'?'🟣':'👾';$('monstername').textContent=monster.monster_name||battle.enemy_code||'モンスター';
   if(foe){const pct=foe.max_hp?Math.max(0,foe.hp/foe.max_hp*100):0;$('monsterhp').style.width=pct+'%';$('monsterhptext').textContent=`敵HP ${foe.hp} / ${foe.max_hp}`;}
   $('battlelog').textContent=`${ally?`あなた HP ${ally.hp}/${ally.max_hp}。`:''}${battle.battle_status==='active'?'行動を選んでターンを進めよう。':`戦闘状態：${battle.battle_status}`}`;
