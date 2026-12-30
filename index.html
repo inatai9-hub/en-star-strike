@@ -62,6 +62,40 @@
 </main><nav class="nav"><div class="navin"><button class="active" data-view="home" onclick="showView('home')"><strong>⌂</strong>ホーム</button><button data-view="explore" onclick="showView('explore')"><strong>⚔</strong>探索</button><button data-view="raid" onclick="showView('raid')"><strong>🪽</strong>レイド</button><button data-view="gacha" onclick="showView('gacha')"><strong>✧</strong>召喚</button></div></nav>
 <div class="modal" id="profilemodal"><div class="modalbox"><h2>キャラクター設定</h2><label class="muted">冒険者名</label><input id="nameinput" maxlength="12" placeholder="名前を入力"><label class="muted">職業</label><select id="jobinput" style="width:100%;padding:12px;border-radius:9px;background:#0c1426;color:white;border:1px solid #526487"><option>見習い冒険者</option><option>剣士</option><option>魔法使い</option><option>踊り子</option><option>守護騎士</option></select><div class="actions"><button class="btn" onclick="saveProfile()">保存する</button><button class="btn secondary" onclick="closeProfile()">閉じる</button></div></div></div>
 <script>
+let victorySoundPlayedFor = null;
+
+function playVictorySound(){
+  const AudioCtx = window.AudioContext || window.webkitAudioContext;
+  const ctx = new AudioCtx();
+
+  const notes = [
+    [523.25, 0],
+    [659.25, 0.18],
+    [783.99, 0.36],
+    [1046.50, 0.58]
+  ];
+
+  notes.forEach(([freq, delay]) => {
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+
+    osc.type = 'triangle';
+    osc.frequency.value = freq;
+
+    const start = ctx.currentTime + delay;
+    gain.gain.setValueAtTime(0.001, start);
+    gain.gain.linearRampToValueAtTime(0.18, start + 0.03);
+    gain.gain.exponentialRampToValueAtTime(0.001, start + 0.3);
+
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+
+    osc.start(start);
+    osc.stop(start + 0.32);
+  });
+
+  setTimeout(() => ctx.close(), 1500);
+}
 const defaultState={name:'新人冒険者',job:'見習い冒険者',lv:1,hp:100,mp:30,gold:100,exp:0,kills:0,questClaimed:false,freeGacha:false,inventory:[],stormVotes:0,stormUsed:false,raidHP:100};let s;try{s={...defaultState,...JSON.parse(localStorage.getItem('enstrike_demo')||'{}')}}catch(e){s={...defaultState}};let enemy={name:'森のウルフ',emoji:'🐺',hp:50,max:50},area='はじまりの森';function save(){localStorage.setItem('enstrike_demo',JSON.stringify(s));render()}function render(){document.getElementById('lv').textContent=s.lv;document.getElementById('hpstat').textContent=s.hp;document.getElementById('mpstat').textContent=s.mp;document.getElementById('gold').textContent=s.gold;document.getElementById('charname').textContent=s.name;document.getElementById('jobname').textContent=s.job;document.getElementById('expbar').style.width=(s.exp%100)+'%';document.getElementById('exptext').textContent=`EXP ${s.exp%100} / 100`;document.getElementById('questbar').style.width=(s.kills?100:0)+'%';document.getElementById('questprogress').textContent=`${Math.min(s.kills,1)} / 1 達成`;document.getElementById('claim').disabled=!(s.kills>0&&!s.questClaimed);document.getElementById('claim').textContent=s.questClaimed?'受取済み':'報酬を受け取る';document.getElementById('freegacha').disabled=s.freeGacha;document.getElementById('freegacha').textContent=s.freeGacha?'受取済み':'無料10連を引く';document.getElementById('inventory').textContent=s.inventory.length?s.inventory.join('、'):'まだアイテムを持っていません。';document.getElementById('votes').textContent=`賛成 ${s.stormVotes} / 10`;document.getElementById('votebar').style.width=(s.stormVotes*10)+'%';document.getElementById('voteBtn').disabled=s.stormUsed||s.stormVotes>=10;document.getElementById('raidbar').style.width=s.raidHP+'%';document.getElementById('raidhptext').textContent=`BOSS HP ${s.raidHP}%`}
 function toast(t){let el=document.getElementById('toast');el.textContent=t;el.style.display='block';setTimeout(()=>el.style.display='none',1900)}function showView(v){document.querySelectorAll('.view').forEach(x=>x.classList.remove('active'));document.getElementById(v).classList.add('active');document.querySelectorAll('.nav button').forEach(x=>x.classList.toggle('active',x.dataset.view===v));window.scrollTo(0,0)}function openProfile(){document.getElementById('nameinput').value=s.name;document.getElementById('jobinput').value=s.job;document.getElementById('profilemodal').style.display='flex'}function closeProfile(){document.getElementById('profilemodal').style.display='none'}function saveProfile(){s.name=document.getElementById('nameinput').value.trim()||'新人冒険者';s.job=document.getElementById('jobinput').value;save();closeProfile();toast('キャラクター情報を保存した！')}function enterArea(n,e,bg='forest'){area=n;document.getElementById('worldbg').dataset.area=bg;if(window.enBattleApi?.start){
   window.enBattleApi.start(bg);
