@@ -210,7 +210,10 @@ function renderBattle(data){
   $('playerhp').style.width = hpPercent + '%';
   $('playerhptext').textContent = `HP ${ally.hp} / ${ally.max_hp}`;
 }
-  if(battle.battle_status==='victory'||battle.battle_status==='defeat'){showBattleResult(battle.battle_status==='victory'?'victory':'defeat',{gold:monster.gold_reward||0,exp:monster.experience_reward||0});$('resultPrimary').textContent='閉じる';$('resultPrimary').onclick=closeBattleResult;}
+  if(battle.battle_status==='victory'||battle.battle_status==='defeat'){if(battle.battle_status==='victory' && victorySoundPlayedFor !== battle.id){
+  victorySoundPlayedFor = battle.id;
+  playVictorySound();
+}showBattleResult(battle.battle_status==='victory'?'victory':'defeat',{gold:monster.gold_reward||0,exp:monster.experience_reward||0});$('resultPrimary').textContent='閉じる';$('resultPrimary').onclick=closeBattleResult;}
   else {document.getElementById('battleResult').className='result-overlay';}
   $('battlearea').scrollIntoView({behavior:'smooth',block:'nearest'});
 }
